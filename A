@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vòng Quay May Mắn (1-46)</title>
+    <style>
+        /* CSS để giao diện trông đẹp mắt */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            height: 100vh;
+            margin: 0;
+            background-color: #2c3e50; /* Nền tối */
+            font-family: Arial, sans-serif;
+        }
+
+        h1 {
+            color: #ecf0f1; /* Chữ trắng */
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .wheel-container {
+            position: relative;
+            width: 500px;
+            height: 500px;
+        }
+
+        /* Mũi tên chỉ kết quả */
+        .wheel-container::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 30px solid transparent;
+            border-right: 30px solid transparent;
+            border-top: 50px solid #e74c3c; /* Màu đỏ của mũi tên */
+            z-index: 100;
+        }
+        
+        #wheelCanvas {
+            width: 100%;
+            height: 100%;
+            transition: transform 6s cubic-bezier(0.2, 0.8, 0.2, 1); /* Hiệu ứng quay mượt */
+        }
+
+        #spinButton {
+            margin-top: 30px;
+            padding: 20px 50px;
+            font-size: 2rem;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(45deg, #3498db, #2980b9); /* Màu xanh dương */
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s;
+        }
+
+        #spinButton:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        #spinButton:disabled {
+            background: #95a5a6; /* Màu xám khi không thể nhấn */
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Vòng Quay May Mắn</h1>
+
+    <div class="wheel-container">
+        <canvas id="wheelCanvas" width="500" height="500"></canvas>
+    </div>
+
+    <button id="spinButton">Quay!</button>
+
+    <script>
+        const canvas = document.getElementById('wheelCanvas');
+        const spinButton = document.getElementById('spinButton');
+        const ctx = canvas.getContext('2d');
+
+        const NUM_SEGMENTS = 46;
+        const arcSize = (2 * Math.PI) / NUM_SEGMENTS;
+        const colors = ["#2ecc71", "#3498db", "#e74c3c", "#f1c40f", "#9b59b6"]; // Mảng màu sắc cho các ô
+        
+        // Hàm vẽ vòng quay ban đầu
+        function drawWheel() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = canvas.width / 2 - 10; // Bán kính vòng quay
+
+            for (let i = 0; i < NUM_SEGMENTS; i++) {
+                const startAngle = i * arcSize;
+                const endAngle = (i + 1) * arcSize;
+                const segmentNumber = i + 1;
+
+                // Vẽ ô
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle, false);
+                ctx.lineTo(centerX, centerY);
+                ctx.fillStyle = colors[i % colors.length]; // Lặp lại màu
+                ctx.fill();
+                
+                // Vẽ số trong ô
+                ctx.save();
+                ctx.fillStyle = "white"; // Màu chữ
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+
+                // Tính toán vị trí và xoay chữ cho đúng
+                const textAngle = startAngle + arcSize / 2;
+                ctx.translate(
+                    centerX + Math.cos(textAngle) * (radius - 30),
+                    centerY + Math.sin(textAngle) * (radius - 30)
+                );
+                ctx.rotate(textAngle + Math.PI / 2);
+                ctx.fillText(segmentNumber, 0, 0);
+                ctx.restore();
+            }
+        }
+
+        // Hàm xử lý khi nhấn nút "Quay"
+        spinButton.addEventListener('click', () => {
+            spinButton.disabled = true; // Vô hiệu hóa nút khi đang quay
+
+            // Tính góc quay ngẫu nhiên (quay ít nhất 10 vòng cho đẹp)
+            const randomDegrees = Math.random() * 360 + 10 * 360;
+
+            // Áp dụng hiệu ứng quay
+            canvas.style.transform = `rotate(${randomDegrees}deg)`;
+
+            // Sau khi quay xong (6 giây, khớp với CSS transition)
+            setTimeout(() => {
+                const finalAngle = randomDegrees % 360;
+                
+                // Tính toán số trúng thưởng
+                // Mũi tên ở góc 270 độ (hướng lên trên)
+                const degreesPerSlice = 360 / NUM_SEGMENTS;
+                const winningIndex = Math.floor((360 - finalAngle + 270) % 360 / degreesPerSlice);
+                const winningNumber = winningIndex + 1;
+
+                // Thông báo kết quả
+                alert(`🎉 Chúc mừng! Con số may mắn là: ${winningNumber} 🎉`);
+                
+                // Kích hoạt lại nút quay
+                spinButton.disabled = false;
+
+                // Trick nhỏ: reset vòng quay về góc cuối cùng để lần quay sau mượt hơn
+                canvas.style.transition = 'none';
+                canvas.style.transform = `rotate(${finalAngle}deg)`;
+                setTimeout(() => {
+                    canvas.style.transition = 'transform 6s cubic-bezier(0.2, 0.8, 0.2, 1)';
+                }, 10);
+
+            }, 6000);
+        });
+        
+        // Vẽ vòng quay khi tải trang
+        drawWheel();
+
+    </script>
+
+</body>
+</html>
